@@ -18,6 +18,7 @@ import {
   getSaleById,
   updateSaleNotes,
   cancelSale,
+  updateSalePayment,
 } from '../controllers/sale.controller.js';
 
 // Every sale route: verify the token, confirm the role, then resolve store scope.
@@ -33,5 +34,5 @@ router.patch(
   updateSaleNotes
 );
 router.patch('/:id/cancel', validate(saleIdParamSchema, 'params'), cancelSale);
-
+router.patch('/:id/payment', validate(saleIdParamSchema, 'params'), updateSalePayment);
 export default router;

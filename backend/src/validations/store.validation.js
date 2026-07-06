@@ -33,6 +33,10 @@ export const updateStoreStatusSchema = z.object({
   }),
 });
 
+export const resendInviteSchema = z.object({
+  email: z.string().trim().email("Invalid email format").toLowerCase(),
+});
+
 export const storeIdParamSchema = z.object({
   id: z
     .string({ required_error: "Store ID is required" })

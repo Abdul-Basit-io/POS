@@ -76,11 +76,10 @@ inventoryMovementSchema.pre(['deleteOne', 'deleteMany', 'findOneAndDelete'], fun
   next(new Error(FORBIDDEN_DELETE));
 });
 
-inventoryMovementSchema.pre('save', function (next) {
+inventoryMovementSchema.pre('save', function () {
   if (!this.isNew) {
     return next(new Error(FORBIDDEN_UPDATE));
   }
-  next();
 });
 
 // Individual filters

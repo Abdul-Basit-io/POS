@@ -33,7 +33,13 @@ const resolveStoreScope = (req) => {
  * Admins bypass this check entirely.
  */
 const assertCategoryAccess = (req, category) => {
-  if (req.user.role === 'store_owner' && category.store.toString() !== req.user.store.toString()) {
+  if (req.user.role !== 'store_owner') return;
+
+  const categoryStoreId = category.store?._id
+    ? category.store._id.toString()
+    : category.store?.toString();
+
+  if (categoryStoreId !== req.user.store.toString()) {
     const error = new Error("You are not authorized to access another store's category.");
     error.statusCode = 403;
     throw error;

@@ -1,6 +1,7 @@
 import express from 'express';
 const router = express.Router();
 
+import { attachStoreScope } from '../middlewares/attachStoreScope.middleware.js';
 import { authenticate, checkRole } from '../middlewares/auth.middleware.js';
 import { validate } from '../middlewares/validate.middleware.js';
 
@@ -40,7 +41,7 @@ import {
 // Dashboard. Store scoping (admin sees everything unless ?store= is given;
 // store_owner is always locked to their own store) is resolved inside
 // reports.service.js via the Dashboard module's buildStoreMatch.
-router.use(authenticate, checkRole(['admin', 'store_owner']));
+router.use(authenticate, checkRole(['admin', 'store_owner']), attachStoreScope);
 
 router.get('/sales', validate(salesReportQuerySchema, 'query'), getSalesReport);
 router.get('/products', validate(productSalesReportQuerySchema, 'query'), getProductSalesReport);

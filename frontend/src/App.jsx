@@ -1,134 +1,77 @@
-/**
- * App.jsx - Root application component.
- * 
- * Sets up:
- * - React Router with auth routes
- * - TanStack Query provider
- * - Toast notifications
- * - Theme provider (light/dark mode)
- */
+import { Routes, Route, Navigate } from "react-router-dom";
+import { ProtectedRoute } from "./components/ProtectedRoute";
+import { PublicRoute } from "./components/PublicRoute";
+import LoginPage from "./pages/auth/LoginPage";
+import SetPasswordPage from "./pages/auth/SetPasswordPage";
+import SessionsPage from "./pages/auth/SessionPage";
+import { AppShell } from "./components/AppShell";
+import DashboardPage from "./pages/dashboard/DashboardPage";
+import StoresPage from "./pages/stores/StoresPage";
+import StoreDetailPage from './pages/stores/StoreDetailPage'
+import SettingsPage from "./pages/settings/SettingsPage";
+import CategoriesPage from "./pages/categories/CategoriesPage";
+import ProductsPage from "./pages/products/ProductsPage";
+import ProductDetailPage from "./pages/products/ProductDetailPage";
+import InventoryPage from "./pages/inventory/InventoryPage";
+import CustomersPage from "./pages/customer/CustomerPage";
+import CustomerDetailPage from "./pages/customer/CustomerDetailPage";
+import SalesPage from "./pages/sales/SalesPage";
+import CreateSalePage from "./pages/sales/CreateSalePage";
+import SaleDetailPage from "./pages/sales/SaleDetailPage";
+import ReportsLandingPage from "./pages/reports/ReportsLandingPage";
+import ReportDetailPage from "./pages/reports/ReportDetailPage";
+import NotificationsPage from "./pages/notifications/NotificationsPage";
 
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { Toaster } from 'react-hot-toast'
-import { ThemeProvider } from '@/components/theme-provider'
-import { Login } from '@/pages/auth/Login'
-import { SetPassword } from '@/pages/auth/SetPassword'
-import { AdminDashboard } from '@/pages/dashboard/AdminDashboard'
-import { StoreDashboard } from '@/pages/dashboard/StoreDashboard'
-import { Stores } from '@/pages/stores/Stores'
-import { StoreDetail } from '@/pages/stores/StoreDetail'
-import { Categories } from '@/pages/categories/Categories'
-import { Products } from '@/pages/products/Products'
-import { ProtectedRoute } from '@/components/layout/ProtectedRoute'
+function UnauthorizedPage() {
+  return <div className="p-8">You do not have permission to view this page.</div>;
+}
 
-// Create QueryClient instance
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      retry: 1,
-      refetchOnWindowFocus: false,
-    },
-  },
-})
+function NotFoundPage() {
+  return <div className="p-8">Page not found.</div>;
+}
 
 function App() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <ThemeProvider defaultTheme="system" storageKey="pos-ui-theme">
-        <BrowserRouter>
-          <Routes>
-            {/* Redirect root to login for now */}
-            <Route path="/" element={<Navigate to="/login" replace />} />
-            
-            {/* Auth routes (public) */}
-            <Route path="/login" element={<Login />} />
-            <Route path="/set-password" element={<SetPassword />} />
-            
-            {/* Protected admin routes */}
-            <Route
-              path="/admin/dashboard"
-              element={
-                <ProtectedRoute allowedRoles={['admin']}>
-                  <AdminDashboard />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/admin/stores"
-              element={
-                <ProtectedRoute allowedRoles={['admin']}>
-                  <Stores />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/admin/stores/:id"
-              element={
-                <ProtectedRoute allowedRoles={['admin']}>
-                  <StoreDetail />
-                </ProtectedRoute>
-              }
-            />
-            
-            {/* Protected store owner routes */}
-            <Route
-              path="/store/dashboard"
-              element={
-                <ProtectedRoute allowedRoles={['store_owner']}>
-                  <StoreDashboard />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/store/categories"
-              element={
-                <ProtectedRoute allowedRoles={['store_owner']}>
-                  <Categories />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/store/products"
-              element={
-                <ProtectedRoute allowedRoles={['store_owner']}>
-                  <Products />
-                </ProtectedRoute>
-              }
-            />
-            
-            {/* Catch-all - redirect to login */}
-            <Route path="*" element={<Navigate to="/login" replace />} />
-          </Routes>
-        </BrowserRouter>
+    <Routes>
+      <Route path="/" element={<Navigate to="/dashboard" replace />} />
 
-        {/* Toast notifications */}
-        <Toaster
-          position="top-right"
-          toastOptions={{
-            duration: 4000,
-            style: {
-              background: 'hsl(var(--background))',
-              color: 'hsl(var(--foreground))',
-              border: '1px solid hsl(var(--border))',
-            },
-            success: {
-              iconTheme: {
-                primary: 'hsl(var(--primary))',
-                secondary: 'hsl(var(--primary-foreground))',
-              },
-            },
-            error: {
-              iconTheme: {
-                primary: 'hsl(var(--destructive))',
-                secondary: 'hsl(var(--destructive-foreground))',
-              },
-            },
-          }}
-        />
-      </ThemeProvider>
-    </QueryClientProvider>
-  )
+      {/* Public — redirect away if already logged in */}
+      <Route element={<PublicRoute />}>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/set-password" element={<SetPasswordPage />} />
+      </Route>
+
+      {/* Protected */}
+      <Route element={<ProtectedRoute />}>
+        <Route element={<AppShell />}>
+          <Route path="/dashboard" element={<DashboardPage />} />
+          <Route path="/sessions" element={<SessionsPage />} />
+          <Route path="/categories" element={<CategoriesPage />} />   {/* ✅ both roles, correct location */}
+          <Route path="/products" element={<ProductsPage />} />
+          <Route path="/products/:id" element={<ProductDetailPage />} />
+          <Route path="/inventory" element={<InventoryPage />} />
+          <Route path="/customers" element={<CustomersPage />} />
+          <Route path="/customers/:id" element={<CustomerDetailPage />} />
+          <Route path="/sales" element={<SalesPage />} />
+          <Route path="/sales/new" element={<CreateSalePage />} />
+          <Route path="/sales/:id" element={<SaleDetailPage />} />
+          <Route path="/reports" element={<ReportsLandingPage />} />
+          <Route path="/reports/:key" element={<ReportDetailPage />} />
+          <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/notifications" element={<NotificationsPage />} />
+
+          <Route element={<ProtectedRoute allowedRoles={["admin"]} />}>
+            <Route path="/stores" element={<StoresPage />} />
+            <Route path="/stores/:id" element={<StoreDetailPage />} />
+          </Route>
+        </Route>
+      </Route>
+
+      {/* Reachable regardless of auth state — must stay outside ProtectedRoute */}
+      <Route path="/unauthorized" element={<UnauthorizedPage />} />
+      <Route path="*" element={<NotFoundPage />} />
+    </Routes>
+  );
 }
 
-export default App
+export default App;

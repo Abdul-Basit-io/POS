@@ -30,6 +30,9 @@ const OUT_OF_STOCK_MATCH = { currentStock: 0 };
  */
 export const buildStoreMatch = (req) => {
   if (req.user.role === 'store_owner') {
+    if (!req.user.store) {
+      throw new Error('store_owner user has no store assigned — check auth middleware / User model.');
+    }
     return { store: new ObjectId(req.user.store) };
   }
 

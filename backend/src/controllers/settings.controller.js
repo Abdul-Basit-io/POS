@@ -9,7 +9,7 @@ import * as settingsService from '../services/settings.service.js';
  *   attempt — reject with 403 rather than silently overriding it.
  */
 const resolveStoreScope = (req) => {
-  const requestedStore = req.query.store || req.body.store;
+  const requestedStore = req.query.store || req.body?.store;
 
   if (requestedStore && !mongoose.Types.ObjectId.isValid(requestedStore)) {
     const error = new Error('Invalid store id.');

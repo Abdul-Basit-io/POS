@@ -24,8 +24,16 @@ const resolveStoreScope = (req) => {
  * Admins bypass this check entirely.
  */
 const assertCustomerAccess = (req, customer) => {
-  if (req.user.role === 'store_owner' && customer.store.toString() !== req.user.store.toString()) {
-    const error = new Error("You are not authorized to access another store's customer.");
+  if (req.user.role !== "store_owner") return;
+
+  const customerStoreId = customer.store?._id
+    ? customer.store._id.toString()
+    : customer.store?.toString();
+
+  if (customerStoreId !== req.user.store.toString()) {
+    const error = new Error(
+      "You are not authorized to access another store's customer."
+    );
     error.statusCode = 403;
     throw error;
   }

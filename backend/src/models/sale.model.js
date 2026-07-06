@@ -225,19 +225,17 @@ saleSchema.statics.generateInvoiceNumber = async function generateInvoiceNumber(
 // InventoryMovement's immutability guard.
 const ITEMS_LOCKED_MESSAGE = 'Sale items are immutable after creation and cannot be modified.';
 
-saleSchema.pre('save', function (next) {
+saleSchema.pre('save', function () {
   if (!this.isNew && this.isModified('items')) {
-    return next(new Error(ITEMS_LOCKED_MESSAGE));
+    throw new Error(ITEMS_LOCKED_MESSAGE);
   }
-  next();
 });
 
-saleSchema.pre(['updateOne', 'findOneAndUpdate', 'updateMany'], function (next) {
+saleSchema.pre(['updateOne', 'findOneAndUpdate', 'updateMany'], function () {
   const update = this.getUpdate() || {};
   if (update.items || (update.$set && update.$set.items)) {
-    return next(new Error(ITEMS_LOCKED_MESSAGE));
+    throw new Error(ITEMS_LOCKED_MESSAGE);
   }
-  next();
 });
 
 export const SALE_PAYMENT_METHODS = PAYMENT_METHODS;

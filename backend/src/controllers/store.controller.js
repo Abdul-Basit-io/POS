@@ -125,6 +125,78 @@ export const createStore = async (req, res) => {
   }
 };
 
+
+// Admin manually resends (or re-sends after the original failed/expired).
+// Regenerates the token — the old one is invalidated the moment a new one
+// is generated, since generateSetPasswordToken() overwrites the hash field.
+export const resendStoreInvite = async (req, res) => {
+  try {
+    const store = await storeModel.findById(req.params.id).populate("owner");
+
+    if (!store) {
+      return res.status(404).json({ message: "Store not found" });
+    }
+
+    const owner = store.owner;
+
+    if (!owner) {
+      return res.status(404).json({ message: "Store owner not found" });
+    }
+
+    if (owner.status !== "invited") {
+      return res.status(400).json({
+        message: "This owner has already set their password. Nothing to resend.",
+      });
+    }
+
+    const rawToken = owner.generateSetPasswordToken();
+    await owner.save();
+
+    await sendInviteEmail({
+      to: owner.email,
+      name: owner.name,
+      token: rawToken,
+    });
+
+    return res.status(200).json({ message: "Invite email resent successfully" });
+  } catch (error) {
+    console.error("resendStoreInvite error:", error);
+    return res.status(500).json({
+      message: "Internal server error",
+      error: error.message,
+    });
+  }
+};
+
+// Public — owner requests a fresh invite link themselves if theirs expired.
+// Always returns the same generic message regardless of outcome, so this
+// endpoint can't be used to probe which emails exist in the system.
+export const resendInvite = async (req, res) => {
+  const { email } = req.body;
+  const genericMessage = "If an invite is pending for this email, a new link has been sent.";
+
+  try {
+    const user = await userModel.findOne({ email });
+
+    if (user && user.status === "invited") {
+      const rawToken = user.generateSetPasswordToken();
+      await user.save();
+
+      try {
+        await sendInviteEmail({ to: user.email, name: user.name, token: rawToken });
+      } catch (emailError) {
+        console.error("resendInvite email failed for:", user.email, emailError);
+        // Still return the generic success message — don't leak the failure
+      }
+    }
+
+    return res.status(200).json({ message: genericMessage });
+  } catch (error) {
+    console.error("resendInvite error:", error);
+    return res.status(500).json({ message: "Internal server error", error: error.message });
+  }
+};
+
 // list all stores (admin only, per route middleware)
 // Now paginated — previously this loaded and returned every Store document
 // in one response with no limit, which will only get slower and heavier as

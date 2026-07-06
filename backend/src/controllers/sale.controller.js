@@ -21,8 +21,16 @@ const resolveStoreScope = (req) => {
  * Admins bypass this check entirely.
  */
 const assertSaleAccess = (req, sale) => {
-  if (req.user.role === 'store_owner' && sale.store.toString() !== req.user.store.toString()) {
-    const error = new Error("You are not authorized to access another store's sale.");
+  if (req.user.role !== "store_owner") return;
+
+  const saleStoreId = sale.store?._id
+    ? sale.store._id.toString()
+    : sale.store?.toString();
+
+  if (saleStoreId !== req.user.store.toString()) {
+    const error = new Error(
+      "You are not authorized to access another store's sale."
+    );
     error.statusCode = 403;
     throw error;
   }
@@ -161,7 +169,20 @@ export const createSale = async (req, res) => {
     }
 
     const itemsSubtotal = round2(saleItems.reduce((sum, item) => sum + item.subtotal, 0));
-    const grandTotal = round2(itemsSubtotal - discount + tax);
+
+    // BUGFIX: grandTotal previously only applied the order-level discount/tax
+    // and silently dropped every line item's own discount/tax, even though
+    // those are baked into each item.total. That meant the sum of the line
+    // totals shown on the invoice never matched grandTotal. Aggregate the
+    // per-item discount/tax into the sale-level discount/tax so the two
+    // always reconcile: grandTotal === itemsSubtotal - discount + tax, and
+    // discount/tax === (order-level adjustment) + (sum of every line's own).
+    const itemsDiscountTotal = round2(saleItems.reduce((sum, item) => sum + item.discount, 0));
+    const itemsTaxTotal = round2(saleItems.reduce((sum, item) => sum + item.tax, 0));
+    const totalDiscount = round2(discount + itemsDiscountTotal);
+    const totalTax = round2(tax + itemsTaxTotal);
+
+    const grandTotal = round2(itemsSubtotal - totalDiscount + totalTax);
     const amountDue = round2(Math.max(grandTotal - amountPaid, 0));
 
     const invoiceNumber = await Sale.generateInvoiceNumber(storeId, dbSession);
@@ -174,8 +195,8 @@ export const createSale = async (req, res) => {
           customer: customer || null,
           items: saleItems,
           subtotal: itemsSubtotal,
-          discount,
-          tax,
+          discount: totalDiscount,
+          tax: totalTax,
           grandTotal,
           paymentMethod,
           paymentStatus,
@@ -455,5 +476,43 @@ export const cancelSale = async (req, res) => {
     }
     console.error('cancelSale error:', error);
     return res.status(500).json({ message: 'Something went wrong while cancelling the sale.' });
+  }
+};
+
+// @desc    Update payment status/amount for a sale (e.g. partial -> paid)
+// @route   PATCH /sales/:id/payment
+export const updateSalePayment = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { paymentStatus, amountPaid } = req.body;
+
+    const sale = await Sale.findById(id);
+    if (!sale) {
+      return res.status(404).json({ message: 'Sale not found.' });
+    }
+
+    assertSaleAccess(req, sale);
+
+    if (sale.status === 'cancelled') {
+      return res.status(409).json({ message: 'Cannot update payment on a cancelled sale.' });
+    }
+
+    if (amountPaid !== undefined) {
+      sale.amountPaid = amountPaid;
+      sale.amountDue = round2(Math.max(sale.grandTotal - amountPaid, 0));
+    }
+    if (paymentStatus) {
+      sale.paymentStatus = paymentStatus;
+    }
+    sale.updatedBy = req.user.userId;
+    await sale.save();
+
+    return res.status(200).json({ message: 'Sale payment updated successfully.', sale });
+  } catch (error) {
+    if (error.statusCode) {
+      return res.status(error.statusCode).json({ message: error.message });
+    }
+    console.error('updateSalePayment error:', error);
+    return res.status(500).json({ message: 'Something went wrong while updating payment.' });
   }
 };
